@@ -27,7 +27,7 @@
     --blob-2: #2ccfae;
     --blob-3: #ffd23a;
     --scene-line: rgb(16 33 63 / 0.16);
-    --scene-dot: rgb(16 33 63 / 0.28);
+    --scene-dot: rgb(16 33 63 / 0.28); --menu-tint: rgb(255 255 255 / 0.38);
 
     --font-display: "Space Grotesk", "IBM Plex Sans KR", system-ui, sans-serif;
     --font-body: "IBM Plex Sans KR", "Malgun Gothic", system-ui, sans-serif;
@@ -38,7 +38,7 @@
       --bg: #0d1016; --fg: #e7ebf1; --muted: #97a1b2; --line: #252c38; --surface: #151a23; --accent: #82a6ff;
       --scene-a: #23206b; --scene-b: #08707d; --scene-ink: #f5eee3; --scene-sun: #ff8656;
       --blob-1: #c43dff; --blob-2: #00c4a7; --blob-3: #ff9c1a;
-      --scene-line: rgb(255 255 255 / 0.12); --scene-dot: rgb(255 255 255 / 0.24);
+      --scene-line: rgb(255 255 255 / 0.12); --scene-dot: rgb(255 255 255 / 0.24); --menu-tint: rgb(10 18 44 / 0.55);
       color-scheme: dark;
     }
   }
@@ -46,7 +46,7 @@
     --bg: #0d1016; --fg: #e7ebf1; --muted: #97a1b2; --line: #252c38; --surface: #151a23; --accent: #82a6ff;
     --scene-a: #23206b; --scene-b: #08707d; --scene-ink: #f5eee3; --scene-sun: #ff8656;
     --blob-1: #c43dff; --blob-2: #00c4a7; --blob-3: #ff9c1a;
-    --scene-line: rgb(255 255 255 / 0.12); --scene-dot: rgb(255 255 255 / 0.24);
+    --scene-line: rgb(255 255 255 / 0.12); --scene-dot: rgb(255 255 255 / 0.24); --menu-tint: rgb(10 18 44 / 0.55);
     color-scheme: dark;
   }
 
@@ -237,7 +237,25 @@
   }
   .fab button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .fab svg { width: 26px; height: 26px; }
+  .menu {
+    position: absolute;
+    right: 20px; bottom: 98px;
+    width: 180px;
+    padding: 8px;
+    --lg-radius: 22px;
+    --lg-tint: var(--menu-tint);
+    z-index: 4;
+  }
+  .menu button {
+    appearance: none; border: 0; background: transparent; color: inherit;
+    font: inherit; font-weight: 500; text-align: start;
+    display: block; width: 100%; min-height: 44px; padding: 0 14px;
+    border-radius: 14px; cursor: pointer;
+  }
+  .menu button:hover { background: rgb(255 255 255 / 0.24); }
+  .menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   @media (max-width: 560px) {
+    .menu { bottom: auto; top: 84px; right: 16px; }
     .fab { bottom: auto; top: 16px; right: 16px; width: 56px; height: 56px; }
     .tab { width: 62px; }
     .sun { width: 160px; height: 160px; }
@@ -330,7 +348,7 @@
 <div class="wrap">
   <header>
     <h1>Liquid Glass</h1>
-    <p class="lede">뒤에 있는 화면을 실제로 굴절시키는 유리 컴포넌트입니다. 렌즈를 끌어서 글자와 줄무늬가 가장자리에서 휘어지는 모습을 확인해 보세요. 키보드로는 렌즈에 포커스를 두고 방향키로 움직일 수 있습니다.</p>
+    <p class="lede">뒤에 있는 화면을 실제로 굴절시키는 유리 컴포넌트입니다. 렌즈를 끌어서 글자와 줄무늬가 가장자리에서 휘어지는 모습을 확인해 보세요. 키보드로는 렌즈에 포커스를 두고 방향키로 움직일 수 있습니다. + 버튼을 누르면 유리 메뉴가 열립니다.</p>
     <span class="badge" id="support">지원 여부 확인 중</span>
   </header>
 
@@ -374,9 +392,15 @@
       </liquid-glass>
 
       <liquid-glass class="fab">
-        <button type="button" aria-label="새로 만들기">
+        <button type="button" id="menu-button" aria-label="새로 만들기" aria-expanded="false" aria-controls="menu">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         </button>
+      </liquid-glass>
+
+      <liquid-glass class="menu" id="menu" refraction="30" bezel="18" blur="4" hidden>
+        <button type="button">새 메모</button>
+        <button type="button">사진 추가</button>
+        <button type="button">폴더 만들기</button>
       </liquid-glass>
     </div>
 
@@ -445,7 +469,7 @@
   (() => {
     const stage = document.getElementById('stage');
     const lens = document.getElementById('lens');
-    const glasses = [...stage.querySelectorAll('liquid-glass')];
+    const glasses = [...stage.querySelectorAll('liquid-glass:not(.menu)')];
     const names = ['refraction', 'bezel', 'chroma', 'blur', 'saturate', 'tint'];
     const inputs = Object.fromEntries(names.map((n) => [n, document.getElementById(n)]));
     const defaults = Object.fromEntries(names.map((n) => [n, inputs[n].value]));
@@ -537,6 +561,28 @@
     // 예시 탭 바
     const tabs = [...stage.querySelectorAll('.tab')];
     tabs.forEach((t) => t.addEventListener('click', () => tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)))));
+
+    // 예시 메뉴: hidden 속성으로 열고 닫음
+    const menu = document.getElementById('menu');
+    const menuButton = document.getElementById('menu-button');
+    function setMenu(open) {
+      menu.hidden = !open;
+      menuButton.setAttribute('aria-expanded', String(open));
+    }
+    menuButton.addEventListener('click', () => setMenu(menu.hidden));
+    menu.addEventListener('click', (e) => {
+      if (!e.target.closest('button')) return;
+      setMenu(false);
+      menuButton.focus();
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (!menu.contains(e.target) && !menuButton.contains(e.target)) setMenu(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || menu.hidden) return;
+      setMenu(false);
+      menuButton.focus();
+    });
 
     // 코드 복사
     const copyBtn = document.getElementById('copy');

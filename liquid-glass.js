@@ -52,6 +52,7 @@ liquid-glass {
   -webkit-backdrop-filter: blur(14px) saturate(1.7);
   backdrop-filter: blur(14px) saturate(1.7);
 }
+liquid-glass[hidden] { display: none; }
 liquid-glass::before {
   content: "";
   position: absolute;
