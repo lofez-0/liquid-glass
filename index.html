@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liquid Glass</title>
+<meta name="claude:search" content="배경을 굴절시키는 liquid-glass 웹 컴포넌트의 데모입니다. 유리 렌즈를 끌어 움직이고 굴절, 가장자리 폭, 색수차, 블러, 채도를 슬라이더로 조절한 뒤 사용 코드를 복사합니다. 리퀴드 글래스, 유리 효과, glassmorphism, refraction demo.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+  /* 레이아웃: 왼쪽은 굴절을 보여 주는 무대, 오른쪽은 조절 패널. 좁은 화면에서는 위아래로 쌓임. */
+  :root {
+    --bg: #e8ecf1;
+    --fg: #121821;
+    --muted: #586374;
+    --line: #cdd5df;
+    --surface: #f6f8fa;
+    --accent: #2c63f2;
+
+    --scene-a: #ffb38c;
+    --scene-b: #86c3ff;
+    --scene-ink: #10213f;
+    --scene-sun: #ff6438;
+    --blob-1: #ff5c9f;
+    --blob-2: #2ccfae;
+    --blob-3: #ffd23a;
+    --scene-line: rgb(16 33 63 / 0.16);
+    --scene-dot: rgb(16 33 63 / 0.28);
+
+    --font-display: "Space Grotesk", "IBM Plex Sans KR", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1016; --fg: #e7ebf1; --muted: #97a1b2; --line: #252c38; --surface: #151a23; --accent: #82a6ff;
+      --scene-a: #23206b; --scene-b: #08707d; --scene-ink: #f5eee3; --scene-sun: #ff8656;
+      --blob-1: #c43dff; --blob-2: #00c4a7; --blob-3: #ff9c1a;
+      --scene-line: rgb(255 255 255 / 0.12); --scene-dot: rgb(255 255 255 / 0.24);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1016; --fg: #e7ebf1; --muted: #97a1b2; --line: #252c38; --surface: #151a23; --accent: #82a6ff;
+    --scene-a: #23206b; --scene-b: #08707d; --scene-ink: #f5eee3; --scene-sun: #ff8656;
+    --blob-1: #c43dff; --blob-2: #00c4a7; --blob-3: #ff9c1a;
+    --scene-line: rgb(255 255 255 / 0.12); --scene-dot: rgb(255 255 255 / 0.24);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-block: calc(40px + env(safe-area-inset-top, 0px)) calc(64px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid;
+    gap: 28px;
+  }
+
+  header { display: grid; gap: 10px; }
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(32px, 5vw, 48px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    margin: 0;
+  }
+  .lede { margin: 0; color: var(--muted); max-width: 62ch; text-wrap: pretty; }
+  .badge {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 4px 10px 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    background: var(--surface);
+  }
+  .badge::before {
+    content: "";
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--dot-color, #9aa3af);
+  }
+  .badge[data-ok="true"] { --dot-color: #1fae6b; }
+  .badge[data-ok="false"] { --dot-color: #e0a100; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ---------- 무대 ---------- */
+  .stage {
+    position: relative;
+    height: clamp(460px, 64vh, 620px);
+    border-radius: 22px;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .scene, .scene > * { position: absolute; }
+  .scene { inset: 0; }
+  .sky { inset: 0; background: linear-gradient(160deg, var(--scene-a), var(--scene-b)); }
+  .grid {
+    inset: 0;
+    background-image:
+      linear-gradient(var(--scene-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--scene-line) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+  .sun {
+    width: 240px; height: 240px; border-radius: 50%;
+    right: 8%; top: 9%;
+    background: radial-gradient(circle at 40% 40%, color-mix(in srgb, var(--scene-sun) 70%, white), var(--scene-sun));
+  }
+  .blob { border-radius: 50%; filter: blur(2px); opacity: 0.9; }
+  .b1 { width: 180px; height: 180px; left: 46%; top: 50%; background: var(--blob-1); animation: drift1 14s ease-in-out infinite alternate; }
+  .b2 { width: 130px; height: 130px; left: 12%; top: 62%; background: var(--blob-2); animation: drift2 11s ease-in-out infinite alternate; }
+  .b3 { width: 90px; height: 90px; left: 70%; top: 66%; background: var(--blob-3); animation: drift1 9s ease-in-out infinite alternate-reverse; }
+  @keyframes drift1 { to { transform: translate(-60px, -40px) scale(1.12); } }
+  @keyframes drift2 { to { transform: translate(70px, -30px) scale(0.9); } }
+  .stripes {
+    left: 0; right: 0; bottom: 0; height: 34%;
+    background: repeating-linear-gradient(0deg, var(--scene-line) 0 3px, transparent 3px 13px);
+  }
+  .dots {
+    left: 58%; top: 6%; width: 150px; height: 110px;
+    background-image: radial-gradient(var(--scene-dot) 2.5px, transparent 3px);
+    background-size: 15px 15px;
+  }
+  .big {
+    margin: 0;
+    left: 6%; top: 10%;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(64px, 11vw, 150px);
+    line-height: 0.86;
+    letter-spacing: -0.04em;
+    color: var(--scene-ink);
+  }
+  .fine {
+    margin: 0;
+    left: 6%; bottom: 112px;
+    max-width: 330px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--scene-ink);
+  }
+  @media (prefers-reduced-motion: reduce) { .blob { animation: none; } }
+
+  /* ---------- 유리 요소 ---------- */
+  .stage liquid-glass { color: var(--scene-ink); }
+
+  .lens {
+    position: absolute;
+    left: 0; top: 0;
+    display: grid;
+    place-items: center;
+    cursor: grab;
+    touch-action: none;
+    z-index: 3;
+  }
+  .lens:active { cursor: grabbing; }
+  .lens:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .lens[data-shape="circle"] { width: 190px; height: 190px; --lg-radius: 999px; }
+  .lens[data-shape="pill"] { width: 300px; height: 112px; --lg-radius: 999px; }
+  .lens[data-shape="card"] { width: 320px; height: 200px; --lg-radius: 34px; }
+  .lens-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.75;
+    pointer-events: none;
+  }
+
+  .tabbar {
+    position: absolute;
+    left: 50%; bottom: 20px;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 2px;
+    padding: 6px;
+    --lg-radius: 999px;
+    z-index: 2;
+  }
+  .tab {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    width: 70px;
+    padding: 7px 0 6px;
+    border-radius: 999px;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    cursor: pointer;
+  }
+  .tab svg { width: 22px; height: 22px; }
+  .tab[aria-selected="true"] { background: rgb(255 255 255 / 0.32); }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .fab {
+    position: absolute;
+    right: 20px; bottom: 22px;
+    width: 64px; height: 64px;
+    --lg-radius: 999px;
+    z-index: 2;
+  }
+  .fab button {
+    appearance: none; border: 0; background: transparent; color: inherit;
+    width: 100%; height: 100%; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .fab button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .fab svg { width: 26px; height: 26px; }
+  @media (max-width: 560px) {
+    .fab { bottom: auto; top: 16px; right: 16px; width: 56px; height: 56px; }
+    .tab { width: 62px; }
+    .sun { width: 160px; height: 160px; }
+    .fine { display: none; }
+  }
+
+  /* ---------- 패널 ---------- */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    display: grid;
+    gap: 18px;
+  }
+  .panel h2, .usage h2 {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .field { display: grid; gap: 6px; }
+  .field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .field label { font-weight: 500; font-size: 14px; }
+  .field output {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .hint { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.45; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+  .seg button {
+    appearance: none; border: 0; background: transparent; color: var(--muted);
+    font: inherit; font-size: 13px; font-weight: 500;
+    padding: 6px 0; border-radius: 7px; cursor: pointer;
+  }
+  .seg button[aria-checked="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+  .seg button:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .btn {
+    appearance: none;
+    font: inherit; font-size: 13px; font-weight: 500;
+    color: var(--fg);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 12px;
+    cursor: pointer;
+  }
+  .btn:hover { border-color: var(--muted); }
+
+  /* ---------- 사용법 ---------- */
+  .usage { display: grid; gap: 14px; }
+  .usage-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .code {
+    margin: 0;
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .props {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px 28px;
+    margin: 0;
+  }
+  .props div { display: grid; gap: 2px; min-width: 0; }
+  .props dt { font-family: var(--font-mono); font-size: 13px; font-weight: 500; }
+  .props dd { margin: 0; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Liquid Glass</h1>
+    <p class="lede">뒤에 있는 화면을 실제로 굴절시키는 유리 컴포넌트입니다. 렌즈를 끌어서 글자와 줄무늬가 가장자리에서 휘어지는 모습을 확인해 보세요. 키보드로는 렌즈에 포커스를 두고 방향키로 움직일 수 있습니다.</p>
+    <span class="badge" id="support">지원 여부 확인 중</span>
+  </header>
+
+  <div class="layout">
+    <div class="stage" id="stage">
+      <div class="scene" aria-hidden="true">
+        <div class="sky"></div>
+        <div class="grid"></div>
+        <div class="sun"></div>
+        <div class="dots"></div>
+        <div class="stripes"></div>
+        <div class="blob b1"></div>
+        <div class="blob b2"></div>
+        <div class="blob b3"></div>
+        <p class="big">LIGHT<br>BENDS</p>
+        <p class="fine">유리의 굴절률은 약 1.5입니다. 빛은 두꺼운 가장자리에서 가장 크게 꺾이고, 평평한 가운데는 거의 그대로 통과합니다. 이 컴포넌트는 그 차이를 가장자리 폭(bezel) 안의 변위 맵으로 흉내 냅니다.</p>
+      </div>
+
+      <liquid-glass class="lens" id="lens" data-shape="circle" tabindex="0" role="group"
+                    aria-label="유리 렌즈. 방향키로 이동, Shift와 함께 누르면 크게 이동">
+        <span class="lens-label">끌어서 이동</span>
+      </liquid-glass>
+
+      <liquid-glass class="tabbar" role="tablist" aria-label="예시 탭 바">
+        <button class="tab" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>
+          홈
+        </button>
+        <button class="tab" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          검색
+        </button>
+        <button class="tab" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>
+          보관함
+        </button>
+        <button class="tab" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg>
+          프로필
+        </button>
+      </liquid-glass>
+
+      <liquid-glass class="fab">
+        <button type="button" aria-label="새로 만들기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </liquid-glass>
+    </div>
+
+    <aside class="panel" aria-labelledby="panel-title">
+      <h2 id="panel-title">유리 조정</h2>
+
+      <div class="field">
+        <span class="field-head"><label id="shape-label">렌즈 모양</label></span>
+        <div class="seg" role="radiogroup" aria-labelledby="shape-label" id="shapes">
+          <button type="button" role="radio" aria-checked="true" data-shape="circle">원</button>
+          <button type="button" role="radio" aria-checked="false" data-shape="pill">알약</button>
+          <button type="button" role="radio" aria-checked="false" data-shape="card">카드</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-head"><label for="refraction">굴절 강도</label><output for="refraction" data-unit="px"></output></span>
+        <input type="range" id="refraction" min="0" max="120" step="1" value="48">
+      </div>
+      <div class="field">
+        <span class="field-head"><label for="bezel">가장자리 폭</label><output for="bezel" data-unit="px"></output></span>
+        <input type="range" id="bezel" min="4" max="90" step="1" value="26">
+        <p class="hint">넓을수록 렌즈 전체가 볼록하게, 좁을수록 테두리만 얇게 휩니다.</p>
+      </div>
+      <div class="field">
+        <span class="field-head"><label for="chroma">색수차</label><output for="chroma"></output></span>
+        <input type="range" id="chroma" min="0" max="0.3" step="0.01" value="0.08">
+      </div>
+      <div class="field">
+        <span class="field-head"><label for="blur">블러</label><output for="blur" data-unit="px"></output></span>
+        <input type="range" id="blur" min="0" max="10" step="0.5" value="1.5">
+      </div>
+      <div class="field">
+        <span class="field-head"><label for="saturate">채도</label><output for="saturate" data-unit="×"></output></span>
+        <input type="range" id="saturate" min="1" max="3" step="0.1" value="1.6">
+      </div>
+      <div class="field">
+        <span class="field-head"><label for="tint">유리 색 농도</label><output for="tint"></output></span>
+        <input type="range" id="tint" min="0" max="0.5" step="0.01" value="0.06">
+      </div>
+
+      <button type="button" class="btn" id="reset">기본값으로 되돌리기</button>
+    </aside>
+  </div>
+
+  <section class="usage" aria-labelledby="usage-title">
+    <div class="usage-head">
+      <h2 id="usage-title">현재 설정으로 쓰기</h2>
+      <button type="button" class="btn" id="copy">코드 복사</button>
+    </div>
+    <pre class="code" id="snippet"><code></code></pre>
+    <dl class="props">
+      <div><dt>refraction</dt><dd>테두리에서 배경이 밀리는 최대 거리(px)</dd></div>
+      <div><dt>bezel</dt><dd>굴절이 일어나는 가장자리 폭(px)</dd></div>
+      <div><dt>chroma</dt><dd>빨강·초록·파랑이 갈라지는 정도(0~0.3)</dd></div>
+      <div><dt>blur</dt><dd>굴절 전에 거는 블러 세기</dd></div>
+      <div><dt>saturate</dt><dd>비쳐 보이는 배경의 채도 배율</dd></div>
+      <div><dt>--lg-radius · --lg-tint</dt><dd>모서리 둥글기와 유리 색(CSS 변수)</dd></div>
+    </dl>
+    <p class="hint">굴절 필터는 Chrome·Edge 같은 Chromium 브라우저에서 동작합니다. Safari와 Firefox에서는 자동으로 블러 유리로 바뀌니 따로 처리할 필요가 없습니다.</p>
+  </section>
+</div>
+
+<script src="liquid-glass.js"></script>
+<script>
+  (() => {
+    const stage = document.getElementById('stage');
+    const lens = document.getElementById('lens');
+    const glasses = [...stage.querySelectorAll('liquid-glass')];
+    const names = ['refraction', 'bezel', 'chroma', 'blur', 'saturate', 'tint'];
+    const inputs = Object.fromEntries(names.map((n) => [n, document.getElementById(n)]));
+    const defaults = Object.fromEntries(names.map((n) => [n, inputs[n].value]));
+
+    const LG = customElements.get('liquid-glass');
+    const badge = document.getElementById('support');
+    badge.dataset.ok = String(LG.supportsRefraction);
+    badge.textContent = LG.supportsRefraction
+      ? '이 브라우저에서 굴절 필터가 켜져 있습니다'
+      : '이 브라우저는 굴절 필터를 지원하지 않아 블러 유리로 표시됩니다';
+
+    function apply() {
+      for (const n of names) {
+        const input = inputs[n];
+        const out = document.querySelector(`output[for="${n}"]`);
+        out.textContent = input.value + (out.dataset.unit || '');
+        if (n === 'tint') {
+          glasses.forEach((g) => g.style.setProperty('--lg-tint', `rgb(255 255 255 / ${input.value})`));
+        } else {
+          glasses.forEach((g) => g.setAttribute(n, input.value));
+        }
+      }
+      renderSnippet();
+    }
+
+    const radiusFor = { circle: '999px', pill: '999px', card: '34px' };
+    function renderSnippet() {
+      const v = Object.fromEntries(names.map((n) => [n, inputs[n].value]));
+      const code =
+`<script src="liquid-glass.js"><\/script>
+
+<liquid-glass refraction="${v.refraction}" bezel="${v.bezel}" chroma="${v.chroma}"
+              blur="${v.blur}" saturate="${v.saturate}"
+              style="--lg-radius: ${radiusFor[lens.dataset.shape]}; --lg-tint: rgb(255 255 255 / ${v.tint})">
+  내용
+</liquid-glass>`;
+      document.querySelector('#snippet code').textContent = code;
+    }
+
+    names.forEach((n) => inputs[n].addEventListener('input', apply));
+    document.getElementById('reset').addEventListener('click', () => {
+      names.forEach((n) => (inputs[n].value = defaults[n]));
+      apply();
+    });
+
+    // 렌즈 위치
+    const pos = { x: 0, y: 0 };
+    function place(x, y) {
+      const maxX = stage.clientWidth - lens.offsetWidth;
+      const maxY = stage.clientHeight - lens.offsetHeight;
+      pos.x = Math.round(Math.min(Math.max(0, x), Math.max(0, maxX)));
+      pos.y = Math.round(Math.min(Math.max(0, y), Math.max(0, maxY)));
+      lens.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+    }
+    place(stage.clientWidth * 0.12, stage.clientHeight * 0.14);
+    new ResizeObserver(() => place(pos.x, pos.y)).observe(stage);
+
+    let drag = null;
+    lens.addEventListener('pointerdown', (e) => {
+      lens.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, dx: e.clientX - pos.x, dy: e.clientY - pos.y };
+    });
+    lens.addEventListener('pointermove', (e) => {
+      if (drag && e.pointerId === drag.id) place(e.clientX - drag.dx, e.clientY - drag.dy);
+    });
+    const end = (e) => { if (drag && e.pointerId === drag.id) drag = null; };
+    lens.addEventListener('pointerup', end);
+    lens.addEventListener('pointercancel', end);
+    lens.addEventListener('keydown', (e) => {
+      const step = e.shiftKey ? 40 : 10;
+      const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      const m = moves[e.key];
+      if (!m) return;
+      e.preventDefault();
+      place(pos.x + m[0], pos.y + m[1]);
+    });
+
+    // 렌즈 모양
+    const shapeButtons = [...document.querySelectorAll('#shapes button')];
+    shapeButtons.forEach((btn) => btn.addEventListener('click', () => {
+      shapeButtons.forEach((b) => b.setAttribute('aria-checked', String(b === btn)));
+      const cx = pos.x + lens.offsetWidth / 2;
+      const cy = pos.y + lens.offsetHeight / 2;
+      lens.dataset.shape = btn.dataset.shape;
+      place(cx - lens.offsetWidth / 2, cy - lens.offsetHeight / 2);
+      renderSnippet();
+    }));
+
+    // 예시 탭 바
+    const tabs = [...stage.querySelectorAll('.tab')];
+    tabs.forEach((t) => t.addEventListener('click', () => tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)))));
+
+    // 코드 복사
+    const copyBtn = document.getElementById('copy');
+    copyBtn.addEventListener('click', async () => {
+      const text = document.querySelector('#snippet code').textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = '복사했습니다';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('#snippet code'));
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        copyBtn.textContent = 'Ctrl+C로 복사하세요';
+      }
+      setTimeout(() => (copyBtn.textContent = '코드 복사'), 1800);
+    });
+
+    apply();
+  })();
+</script>
+</body>
+</html>
