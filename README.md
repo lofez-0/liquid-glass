@@ -47,3 +47,7 @@ python -m http.server 5179
 - 큰 요소의 크기를 애니메이션으로 바꾸면 느려질 수 있습니다.
 - 크기 변화 없이 CSS로 모서리 둥글기만 바꿨다면 `element.refresh()`를 불러야 합니다.
 - 다른 컴포넌트의 Shadow DOM 안에서는 동작하지 않습니다.
+
+## 라이선스
+
+[MIT](LICENSE)

@@ -1,5 +1,6 @@
 /*!
  * liquid-glass.js — <liquid-glass> 웹 컴포넌트
+ * MIT License, Copyright (c) 2026 Lofez
  *
  * 뒤에 있는 화면을 실제로 굴절시키는 유리 패널입니다.
  * 요소 크기에 맞춘 변위 맵(displacement map)을 캔버스로 만들고,
