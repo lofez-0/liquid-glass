@@ -16,6 +16,52 @@
 
 Next.js 같은 서버 렌더링 환경에서는 브라우저에서도 이 파일이 실행되도록 클라이언트 컴포넌트에서 불러오세요.
 
+## 버튼과 메뉴에 쓰기
+
+`<liquid-glass>`는 유리 배경 역할만 합니다. 안에 실제 버튼을 넣어서 쓰세요.
+
+```html
+<style>
+  .glass-button { --lg-radius: 999px; width: fit-content; }
+  .glass-menu {
+    --lg-radius: 20px;
+    --lg-tint: rgb(255 255 255 / 0.2);
+    width: 200px;
+    margin-top: 12px;
+    padding: 8px;
+  }
+  .glass-button button, .glass-menu button {
+    border: 0; background: none; color: inherit; font: inherit;
+    padding: 12px 24px; border-radius: 14px; cursor: pointer;
+  }
+  .glass-menu button { display: block; width: 100%; text-align: start; }
+</style>
+
+<liquid-glass class="glass-button" refraction="20" bezel="12">
+  <button id="open" type="button" aria-expanded="false" aria-controls="menu">메뉴</button>
+</liquid-glass>
+
+<liquid-glass class="glass-menu" id="menu" refraction="30" bezel="18" blur="4" hidden>
+  <button type="button">프로필</button>
+  <button type="button">설정</button>
+  <button type="button">로그아웃</button>
+</liquid-glass>
+
+<script>
+  const open = document.getElementById('open');
+  const menu = document.getElementById('menu');
+  open.addEventListener('click', () => {
+    menu.hidden = !menu.hidden;
+    open.setAttribute('aria-expanded', String(!menu.hidden));
+  });
+</script>
+```
+
+- 작은 요소에는 `refraction`과 `bezel`을 낮추고, 글자가 많은 메뉴에는 `blur`와 `--lg-tint`를 높이면 읽기 좋습니다.
+- 유리 안에 유리를 넣으면 안쪽 유리가 페이지 배경을 비추지 못합니다. 메뉴는 유리 바 안이 아니라 바깥에 나란히 두세요.
+- 배경이 밝고 글자도 밝다면 `--lg-tint`를 어두운 색으로 바꾸세요. 예: `rgb(10 18 44 / 0.55)`
+- 바깥을 누르거나 Esc를 눌러 닫는 코드는 `index.html`의 예시를 참고하세요.
+
 ## 속성
 
 | 속성 | 설명 | 기본값 |
