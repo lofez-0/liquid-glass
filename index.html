@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Liquid Glass</title>
-<meta name="claude:search" content="배경을 굴절시키는 liquid-glass 웹 컴포넌트의 데모입니다. 유리 렌즈를 끌어 움직이고 굴절, 가장자리 폭, 색수차, 블러, 채도를 슬라이더로 조절한 뒤 사용 코드를 복사합니다. 리퀴드 글래스, 유리 효과, glassmorphism, refraction demo.">
+<meta name="claude:search" content="배경을 굴절시키는 liquid-glass 웹 컴포넌트의 데모입니다. 유리 렌즈를 끌어 움직이고 굴절, 가장자리 폭, 색수차, 블러, 채도를 슬라이더로 조절한 뒤 사용 코드를 복사합니다. 펼침 메뉴가 있는 유리 메뉴 바 예시와 전체 코드도 있습니다. 리퀴드 글래스, 유리 효과, glassmorphism, refraction demo.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -318,8 +318,38 @@
   }
   .btn:hover { border-color: var(--muted); }
 
+  /* ---------- 메뉴 바 예시의 배경 ---------- */
+  .usage p, .notes { max-width: 68ch; }
+  .usage > p { margin: 0; }
+  .bar-demo {
+    position: relative;
+    height: 380px;
+    overflow: auto;
+    border-radius: 22px;
+    background: #ffe9d2;
+    color: #10213f;
+  }
+  .bar-demo:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .posters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    padding: 24px 16px;
+  }
+  .posters div {
+    height: 210px;
+    padding: 14px;
+    border-radius: 16px;
+    display: flex;
+    align-items: end;
+    font: 700 34px/1 var(--font-display);
+  }
+  .notes { margin: 0; padding-inline-start: 1.2em; display: grid; gap: 6px; font-size: 14px; }
+  #bar-code { max-height: 420px; overflow: auto; }
+
   /* ---------- 사용법 ---------- */
   .usage { display: grid; gap: 14px; }
+  .code-title { margin: 0; font-size: 15px; font-weight: 600; }
   .usage-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .code {
     margin: 0;
@@ -341,6 +371,52 @@
   .props div { display: grid; gap: 2px; min-width: 0; }
   .props dt { font-family: var(--font-mono); font-size: 13px; font-weight: 500; }
   .props dd { margin: 0; font-size: 13px; color: var(--muted); }
+</style>
+<style id="bar-css">
+  .menubar {
+    position: sticky;
+    top: 12px;
+    z-index: 10;
+    width: fit-content;
+    margin: 12px auto 0;
+    color: #10213f;
+  }
+  .bar {
+    --lg-radius: 999px;
+    --lg-tint: rgb(255 255 255 / 0.4);
+    display: flex;
+    gap: 2px;
+    padding: 5px;
+  }
+  .dropdown {
+    --lg-radius: 20px;
+    --lg-tint: rgb(255 255 255 / 0.5);
+    position: absolute;
+    top: calc(100% + 8px);
+    width: 180px;
+    padding: 7px;
+  }
+  .menubar button {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .dropdown button {
+    display: block;
+    width: 100%;
+    padding: 0 14px;
+    border-radius: 13px;
+    text-align: start;
+  }
+  .menubar button:hover,
+  .menubar button[aria-expanded="true"] { background: rgb(255 255 255 / 0.5); }
+  .menubar button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 </style>
 </head>
 <body>
@@ -446,6 +522,57 @@
     </aside>
   </div>
 
+  <section class="usage" aria-labelledby="bar-title">
+    <h2 id="bar-title">메뉴 바 만들기</h2>
+    <p>화면 위에 붙어 있는 유리 메뉴 바입니다. 아래 화면을 스크롤해 보고, 메뉴를 눌러 펼쳐 보세요.</p>
+    <div class="bar-demo" id="bar-demo" tabindex="0" role="region" aria-label="메뉴 바 예시. 스크롤할 수 있음">
+<nav class="menubar" aria-label="예시 메뉴">
+  <liquid-glass class="bar" refraction="22" bezel="14" blur="3">
+    <button type="button" aria-expanded="false" aria-controls="menu-file">파일</button>
+    <button type="button" aria-expanded="false" aria-controls="menu-edit">편집</button>
+    <button type="button" aria-expanded="false" aria-controls="menu-view">보기</button>
+  </liquid-glass>
+
+  <!-- 펼침 메뉴는 유리 바 안이 아니라 바로 뒤에 둡니다 -->
+  <liquid-glass class="dropdown" id="menu-file" refraction="28" bezel="18" blur="5" hidden>
+    <button type="button">새로 만들기</button>
+    <button type="button">열기</button>
+    <button type="button">저장</button>
+  </liquid-glass>
+  <liquid-glass class="dropdown" id="menu-edit" refraction="28" bezel="18" blur="5" hidden>
+    <button type="button">실행 취소</button>
+    <button type="button">복사</button>
+    <button type="button">붙여넣기</button>
+  </liquid-glass>
+  <liquid-glass class="dropdown" id="menu-view" refraction="28" bezel="18" blur="5" hidden>
+    <button type="button">확대</button>
+    <button type="button">축소</button>
+    <button type="button">전체 화면</button>
+  </liquid-glass>
+</nav>
+      <div class="posters" aria-hidden="true">
+        <div style="background:#ff8a65">노을</div>
+        <div style="background:#6ec6ff">바다</div>
+        <div style="background:#ffd23a">한낮</div>
+        <div style="background:#63d8b4">숲길</div>
+        <div style="background:#ff8fbd">벚꽃</div>
+        <div style="background:#b9a2ff">새벽</div>
+        <div style="background:#9be36b">들판</div>
+        <div style="background:#ffb03a">단풍</div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>펼침 메뉴는 유리 바 <strong>바깥에 나란히</strong> 둡니다. 바 안에 넣으면 안쪽 유리가 페이지 배경을 비추지 못합니다.</li>
+      <li>바를 위에 고정하려면 <code>position: sticky</code>와 <code>top</code>을 바깥 <code>nav</code>에 줍니다.</li>
+      <li>바는 얇으니 <code>bezel</code>을 작게 하고, 글자가 잘 읽히도록 <code>--lg-tint</code>를 조금 진하게 합니다.</li>
+    </ul>
+    <div class="usage-head">
+      <h3 class="code-title">메뉴 바 전체 코드</h3>
+      <button type="button" class="btn" id="copy-bar">코드 복사</button>
+    </div>
+    <pre class="code" id="bar-code" tabindex="0" aria-label="메뉴 바 전체 코드"><code></code></pre>
+  </section>
+
   <section class="usage" aria-labelledby="usage-title">
     <div class="usage-head">
       <h2 id="usage-title">현재 설정으로 쓰기</h2>
@@ -464,7 +591,44 @@
   </section>
 </div>
 
+<script>
+  // 컴포넌트가 스타일을 붙이기 전의 원본 HTML을 코드 예시로 쓰기 위해 먼저 담아 둠
+  const barHTML = document.querySelector('#bar-demo .menubar').outerHTML.replaceAll('hidden=""', 'hidden');
+</script>
 <script src="liquid-glass.js"></script>
+<script id="bar-js">
+  const nav = document.querySelector('.menubar');
+  const openers = [...nav.querySelectorAll('[aria-controls]')];
+  const menuOf = (opener) => document.getElementById(opener.getAttribute('aria-controls'));
+
+  // 하나만 열고 나머지는 닫습니다. 인자 없이 부르면 모두 닫습니다.
+  function openMenu(target) {
+    for (const opener of openers) {
+      const menu = menuOf(opener);
+      menu.hidden = opener !== target;
+      opener.setAttribute('aria-expanded', String(opener === target));
+      if (opener !== target) continue;
+      // 누른 버튼 아래에 두되, 바의 오른쪽 끝을 넘지 않게 합니다.
+      menu.style.left = Math.max(0, Math.min(opener.offsetLeft, nav.offsetWidth - menu.offsetWidth)) + 'px';
+      menu.querySelector('button').focus({ preventScroll: true });
+    }
+  }
+
+  function closeMenu() {
+    const opened = openers.find((opener) => !menuOf(opener).hidden);
+    openMenu();
+    opened?.focus({ preventScroll: true });
+  }
+
+  nav.addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    if (openers.includes(button) && menuOf(button).hidden) openMenu(button);
+    else closeMenu(); // 열린 메뉴를 다시 누르거나 항목을 고른 경우
+  });
+  nav.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+  document.addEventListener('pointerdown', (e) => { if (!nav.contains(e.target)) openMenu(); });
+</script>
 <script>
   (() => {
     const stage = document.getElementById('stage');
@@ -584,23 +748,40 @@
       menuButton.focus();
     });
 
+    // 메뉴 바 예시 코드: 위에서 실제로 실행한 CSS·HTML·JS를 그대로 보여 줌
+    const dedent = (id) => document.getElementById(id).textContent.trim().replace(/^ {2}/gm, '');
+    const indent = (text) => text.replace(/^(?=.)/gm, '  ');
+    document.querySelector('#bar-code code').textContent =
+`<style>
+${indent(dedent('bar-css'))}
+</style>
+
+${barHTML}
+
+<script src="liquid-glass.js"><\/script>
+<script>
+${indent(dedent('bar-js'))}
+<\/script>`;
+
     // 코드 복사
-    const copyBtn = document.getElementById('copy');
-    copyBtn.addEventListener('click', async () => {
-      const text = document.querySelector('#snippet code').textContent;
-      try {
-        await navigator.clipboard.writeText(text);
-        copyBtn.textContent = '복사했습니다';
-      } catch {
-        const range = document.createRange();
-        range.selectNodeContents(document.querySelector('#snippet code'));
-        const sel = getSelection();
-        sel.removeAllRanges();
-        sel.addRange(range);
-        copyBtn.textContent = 'Ctrl+C로 복사하세요';
-      }
-      setTimeout(() => (copyBtn.textContent = '코드 복사'), 1800);
-    });
+    function setupCopy(button, code) {
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          button.textContent = '복사했습니다';
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          const sel = getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          button.textContent = 'Ctrl+C로 복사하세요';
+        }
+        setTimeout(() => (button.textContent = '코드 복사'), 1800);
+      });
+    }
+    setupCopy(document.getElementById('copy'), document.querySelector('#snippet code'));
+    setupCopy(document.getElementById('copy-bar'), document.querySelector('#bar-code code'));
 
     apply();
   })();
